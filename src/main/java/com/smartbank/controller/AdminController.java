@@ -1,11 +1,15 @@
 package com.smartbank.controller;
 
 import com.smartbank.dto.AccountResponse;
+import com.smartbank.dto.EmailChangeDenialRequest;
+import com.smartbank.dto.EmailChangeRequestResponse;
+import com.smartbank.dto.AdminPasswordResetRequest;
 import com.smartbank.dto.AdminDashboardStats;
 import com.smartbank.dto.StatusUpdateRequest;
 import com.smartbank.dto.TransactionResponse;
 import com.smartbank.dto.UserResponse;
 import com.smartbank.service.AdminService;
+import com.smartbank.service.EmailChangeRequestService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,9 +21,11 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final EmailChangeRequestService emailChangeRequestService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, EmailChangeRequestService emailChangeRequestService) {
         this.adminService = adminService;
+        this.emailChangeRequestService = emailChangeRequestService;
     }
 
     @GetMapping("/dashboard")
@@ -30,6 +36,38 @@ public class AdminController {
     @GetMapping("/customers")
     public ResponseEntity<List<UserResponse>> getAllCustomers() {
         return ResponseEntity.ok(adminService.getAllCustomers());
+    }
+
+    @GetMapping("/email-change-requests")
+    public ResponseEntity<List<EmailChangeRequestResponse>> getPendingEmailChangeRequests() {
+        return ResponseEntity.ok(emailChangeRequestService.getPendingRequests());
+    }
+
+    @PutMapping("/email-change-requests/{id}/approve")
+    public ResponseEntity<EmailChangeRequestResponse> approveEmailChangeRequest(@PathVariable Long id) {
+        return ResponseEntity.ok(emailChangeRequestService.approve(id));
+    }
+
+    @PutMapping("/email-change-requests/{id}/deny")
+    public ResponseEntity<EmailChangeRequestResponse> denyEmailChangeRequest(
+            @PathVariable Long id,
+            @Valid @RequestBody EmailChangeDenialRequest request) {
+        return ResponseEntity.ok(emailChangeRequestService.deny(id, request.getReason()));
+    }
+
+    @PutMapping("/customers/{id}/password")
+    public ResponseEntity<Void> resetCustomerPassword(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminPasswordResetRequest request) {
+        adminService.resetCustomerPassword(id, request.getNewPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/customers/{id}/status")
+    public ResponseEntity<UserResponse> updateCustomerStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody StatusUpdateRequest request) {
+        return ResponseEntity.ok(adminService.updateCustomerStatus(id, request.getStatus()));
     }
 
     @GetMapping("/users")

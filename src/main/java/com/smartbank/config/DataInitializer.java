@@ -54,42 +54,39 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(admin);
         } else {
             admin.setEmail("admin@smartbank.com");
-            admin.setPassword(passwordEncoder.encode("admin123"));
             admin.setRole("ADMIN");
-            admin.setStatus("ACTIVE");
             userRepository.save(admin);
         }
 
-        // Seed Customer Priya
-        User priya = userRepository.findByEmail("priya@smartbank.com")
+        // Seed Customer Srushti
+        User srushti = userRepository.findByEmail("srushti@smartbank.com")
                 .or(() -> userRepository.findByPhone("9123456789"))
                 .orElse(null);
 
-        if (priya == null) {
-            priya = new User();
-            priya.setName("Priya Sharma");
-            priya.setEmail("priya@smartbank.com");
-            priya.setPhone("9123456789");
-            priya.setPassword(passwordEncoder.encode("priya123"));
-            priya.setRole("CUSTOMER");
-            priya.setStatus("ACTIVE");
-            priya = userRepository.save(priya);
+        if (srushti == null) {
+            srushti = new User();
+            srushti.setName("Srushti Gaikwad");
+            srushti.setEmail("srushti@smartbank.com");
+            srushti.setPhone("9123456789");
+            srushti.setPassword(passwordEncoder.encode("srushti123"));
+            srushti.setRole("CUSTOMER");
+            srushti.setStatus("ACTIVE");
+            srushti = userRepository.save(srushti);
         } else {
-            priya.setEmail("priya@smartbank.com");
-            priya.setPassword(passwordEncoder.encode("priya123"));
-            priya.setStatus("ACTIVE");
-            userRepository.save(priya);
+            srushti.setEmail("srushti@smartbank.com");
+            srushti.setRole("CUSTOMER");
+            userRepository.save(srushti);
         }
 
-        Account priyaAccount = accountRepository.findByAccountNumber("1000987654").orElse(null);
-        if (priyaAccount == null) {
-            priyaAccount = new Account();
-            priyaAccount.setAccountNumber("1000987654");
-            priyaAccount.setAccountType("SAVINGS");
-            priyaAccount.setBalance(new BigDecimal("25000.00"));
-            priyaAccount.setStatus("ACTIVE");
-            priyaAccount.setUser(priya);
-            accountRepository.save(priyaAccount);
+        Account srushtiAccount = accountRepository.findByAccountNumber("1000987654").orElse(null);
+        if (srushtiAccount == null) {
+            srushtiAccount = new Account();
+            srushtiAccount.setAccountNumber("1000987654");
+            srushtiAccount.setAccountType("SAVINGS");
+            srushtiAccount.setBalance(new BigDecimal("25000.00"));
+            srushtiAccount.setStatus("ACTIVE");
+            srushtiAccount.setUser(srushti);
+            accountRepository.save(srushtiAccount);
         }
 
         // Seed Customer Ram
@@ -99,7 +96,7 @@ public class DataInitializer implements CommandLineRunner {
 
         if (ram == null) {
             ram = new User();
-            ram.setName("Ram");
+            ram.setName("Ram Sawtar");
             ram.setEmail("ram@smartbank.com");
             ram.setPhone("9876543210");
             ram.setPassword(passwordEncoder.encode("ram123"));
@@ -108,8 +105,7 @@ public class DataInitializer implements CommandLineRunner {
             ram = userRepository.save(ram);
         } else {
             ram.setEmail("ram@smartbank.com");
-            ram.setPassword(passwordEncoder.encode("ram123"));
-            ram.setStatus("ACTIVE");
+            ram.setRole("CUSTOMER");
             userRepository.save(ram);
         }
 
@@ -158,7 +154,7 @@ public class DataInitializer implements CommandLineRunner {
         // Add Beneficiary for Ram if not present
         if (!beneficiaryRepository.existsByUserIdAndAccountNumber(ram.getId(), "1000987654")) {
             Beneficiary beneficiary = new Beneficiary();
-            beneficiary.setName("Priya Sharma");
+            beneficiary.setName("Srushti Gaikwad");
             beneficiary.setAccountNumber("1000987654");
             beneficiary.setBankName("Smart Bank");
             beneficiary.setUser(ram);

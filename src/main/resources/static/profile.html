@@ -80,6 +80,23 @@
                         </form>
                     </div>
 
+                    <div class="card card-custom p-4 p-md-5 mb-4 d-none" id="emailChangeSection">
+                        <h5 class="fw-bold mb-2"><i class="bi bi-envelope-arrow-up text-primary me-2"></i>Request Email Change</h5>
+                        <p class="text-muted small">Email changes require admin approval. You can track the decision and any denial reason here.</p>
+                        <form id="emailChangeForm" class="row g-2 align-items-end mb-3">
+                            <div class="col-md-8">
+                                <label for="requestedEmail" class="form-label fw-semibold">New email address</label>
+                                <input type="email" class="form-control" id="requestedEmail" maxlength="254" autocomplete="email" required>
+                            </div>
+                            <div class="col-md-4 d-grid">
+                                <button type="submit" class="btn btn-outline-primary" id="requestEmailChangeBtn">Submit Request</button>
+                            </div>
+                        </form>
+                        <div id="emailChangeRequests" aria-live="polite">
+                            <p class="text-muted small mb-0">Loading email change requests...</p>
+                        </div>
+                    </div>
+
                     <div class="text-center">
                         <button class="btn btn-outline-secondary btn-sm" onclick="logout()">
                             <i class="bi bi-box-arrow-right me-1"></i> Sign Out of Account
@@ -110,13 +127,88 @@
 
                 document.getElementById('editName').value = user.name;
                 document.getElementById('editPhone').value = user.phone;
+                if (user.role === 'CUSTOMER') {
+                    document.getElementById('emailChangeSection').classList.remove('d-none');
+                    await loadEmailChangeRequests();
+                }
             } catch (err) {
                 showAlert(err.message, 'danger');
             }
         }
 
+        function escapeHTML(value) {
+            const element = document.createElement('span');
+            element.textContent = value || '';
+            return element.innerHTML;
+        }
+
+        async function loadEmailChangeRequests() {
+            const container = document.getElementById('emailChangeRequests');
+            try {
+                const res = await authFetch('/api/users/me/email-change-requests');
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({ message: 'Could not load email requests' }));
+                    throw new Error(err.message);
+                }
+                const requests = await res.json();
+                if (requests.length === 0) {
+                    container.innerHTML = '<p class="text-muted small mb-0">No email change requests yet.</p>';
+                    return;
+                }
+                container.innerHTML = `
+                    <h6 class="fw-semibold mt-3">Request history</h6>
+                    <div class="list-group">
+                        ${requests.map(request => {
+                            const badgeClass = request.status === 'APPROVED' ? 'bg-success'
+                                : request.status === 'DENIED' ? 'bg-danger' : 'bg-warning text-dark';
+                            const denial = request.status === 'DENIED'
+                                ? `<div class="small text-danger mt-1"><strong>Admin reason:</strong> ${escapeHTML(request.denialReason)}</div>`
+                                : '';
+                            const approved = request.status === 'APPROVED'
+                                ? '<div class="small text-muted mt-1">Sign out, then sign in with your new email address.</div>'
+                                : '';
+                            return `
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <div class="fw-semibold">${escapeHTML(request.requestedEmail)}</div>
+                                            <small class="text-muted">Requested ${formatDate(request.requestedAt)}</small>
+                                            ${denial}${approved}
+                                        </div>
+                                        <span class="badge ${badgeClass}">${escapeHTML(request.status)}</span>
+                                    </div>
+                                </div>`;
+                        }).join('')}
+                    </div>`;
+            } catch (err) {
+                container.innerHTML = `<p class="text-danger small mb-0">${escapeHTML(err.message)}</p>`;
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             loadProfile();
+
+            document.getElementById('emailChangeForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const requestedEmail = document.getElementById('requestedEmail').value.trim();
+                const button = document.getElementById('requestEmailChangeBtn');
+                button.disabled = true;
+                try {
+                    const res = await authFetch('/api/users/me/email-change-requests', {
+                        method: 'POST',
+                        body: JSON.stringify({ requestedEmail })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || 'Could not submit email change request');
+                    document.getElementById('emailChangeForm').reset();
+                    showAlert('Email change request sent to the admin for review.', 'success');
+                    await loadEmailChangeRequests();
+                } catch (err) {
+                    showAlert(err.message, 'danger');
+                } finally {
+                    button.disabled = false;
+                }
+            });
 
             // Update profile
             const profileForm = document.getElementById('updateProfileForm');

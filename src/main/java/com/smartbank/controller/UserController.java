@@ -2,7 +2,9 @@ package com.smartbank.controller;
 
 import com.smartbank.dto.UserRequest;
 import com.smartbank.dto.UserResponse;
-import com.smartbank.entity.User;
+import com.smartbank.dto.EmailChangeRequestCreate;
+import com.smartbank.dto.EmailChangeRequestResponse;
+import com.smartbank.service.EmailChangeRequestService;
 import com.smartbank.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,9 +18,11 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final EmailChangeRequestService emailChangeRequestService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, EmailChangeRequestService emailChangeRequestService) {
         this.userService = userService;
+        this.emailChangeRequestService = emailChangeRequestService;
     }
 
 //    @PostMapping
@@ -52,6 +56,17 @@ public class UserController {
     public ResponseEntity<UserResponse> updateCurrentUser(
             @Valid @RequestBody com.smartbank.dto.UserUpdateRequest request) {
         return ResponseEntity.ok(userService.updateCurrentProfile(request));
+    }
+
+    @PostMapping("/me/email-change-requests")
+    public ResponseEntity<EmailChangeRequestResponse> createEmailChangeRequest(
+            @Valid @RequestBody EmailChangeRequestCreate request) {
+        return ResponseEntity.ok(emailChangeRequestService.createForCurrentCustomer(request.getRequestedEmail()));
+    }
+
+    @GetMapping("/me/email-change-requests")
+    public ResponseEntity<List<EmailChangeRequestResponse>> getMyEmailChangeRequests() {
+        return ResponseEntity.ok(emailChangeRequestService.getCurrentCustomerRequests());
     }
 
     @PutMapping("/change-password")
